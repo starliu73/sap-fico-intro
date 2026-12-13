@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP FICO 入门</title>
+
+<!-- HyperFrames -->
+<script src="https://unpkg.com/hyperframes@latest/dist/hyperframes.js"></script>
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #05080f;
+    --fi-accent: #3b82f6;    /* FI 蓝 */
+    --co-accent: #f59e0b;    /* CO 琥珀 */
+    --fi-dim: #1e3a5f;
+    --co-dim: #78350f;
+    --text-primary: #f0f4ff;
+    --text-muted: #8a9ab8;
+    --border: rgba(59,130,246,0.18);
+    --gold: #fbbf24;
+    --green: #22c55e;
+  }
+
+  body { background: var(--bg); font-family: 'Space Grotesk', sans-serif; overflow: hidden; }
+
+  /* ─── Global scene wrapper ─── */
+  .scene {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+  }
+
+  /* ─── Grid backdrop ─── */
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px);
+    background-size: 80px 80px;
+  }
+
+  /* ─── Gradient orbs ─── */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+  }
+
+  /* ─── Scene 1: Title ─── */
+  #s1 {
+    flex-direction: column;
+    text-align: center;
+  }
+  .s1-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--fi-accent);
+    text-transform: uppercase;
+    padding: 6px 20px;
+    border: 1px solid rgba(59,130,246,0.4);
+    border-radius: 20px;
+    margin-bottom: 32px;
+    opacity: 0;
+  }
+  .s1-title {
+    font-size: 120px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    opacity: 0;
+  }
+  .s1-title .fi { color: var(--fi-accent); }
+  .s1-title .co { color: var(--co-accent); }
+  .s1-subtitle {
+    font-size: 32px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-bottom: 56px;
+    opacity: 0;
+  }
+  .s1-pills {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    opacity: 0;
+  }
+  .s1-pill {
+    font-size: 18px;
+    padding: 10px 28px;
+    border-radius: 50px;
+    font-weight: 600;
+  }
+  .s1-pill.fi { background: rgba(59,130,246,0.15); border: 1px solid var(--fi-accent); color: var(--fi-accent); }
+  .s1-pill.co { background: rgba(245,158,11,0.15); border: 1px solid var(--co-accent); color: var(--co-accent); }
+  .s1-ghost {
+    position: absolute;
+    right: 60px;
+    top: 50%;
+    font-family: 'Space Mono', monospace;
+    font-size: 340px;
+    font-weight: 700;
+    color: rgba(59,130,246,0.04);
+    pointer-events: none;
+    white-space: nowrap;
+    letter-spacing: -10px;
+    opacity: 0;
+  }
+
+  /* ─── Section label shared ─── */
+  .section-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    display: inline-block;
+  }
+  .section-tag.fi { background: rgba(59,130,246,0.15); color: var(--fi-accent); }
+  .section-tag.co { background: rgba(245,158,11,0.15); color: var(--co-accent); }
+
+  /* ─── Scene 2: FI Overview ─── */
+  #s2 { flex-direction: column; align-items: flex-start; padding: 80px 120px; }
+  .s2-heading { font-size: 72px; font-weight: 700; color: var(--text-primary); line-height: 1.1; margin-bottom: 16px; opacity: 0; }
+  .s2-heading span { color: var(--fi-accent); }
+  .s2-desc { font-size: 24px; color: var(--text-muted); margin-bottom: 60px; max-width: 860px; line-height: 1.6; opacity: 0; }
+  .s2-cards { display: flex; gap: 28px; opacity: 0; }
+  .s2-card {
+    width: 320px;
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(59,130,246,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+  .s2-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--fi-accent), transparent);
+  }
+  .s2-card-icon { font-size: 40px; margin-bottom: 16px; }
+  .s2-card-title { font-size: 22px; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; }
+  .s2-card-body { font-size: 16px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ─── Scene 3: 科目表 ─── */
+  #s3 { flex-direction: column; align-items: center; padding: 60px 120px; }
+  .s3-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; opacity: 0; }
+  .s3-title span { color: var(--fi-accent); }
+  .s3-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s3-table { width: 1500px; border-collapse: collapse; opacity: 0; }
+  .s3-table thead tr { background: rgba(59,130,246,0.12); }
+  .s3-table th { font-family: 'Space Mono', monospace; font-size: 14px; letter-spacing: 2px; color: var(--fi-accent); padding: 16px 24px; text-align: left; border-bottom: 1px solid var(--border); }
+  .s3-table td { font-size: 18px; color: var(--text-muted); padding: 18px 24px; border-bottom: 1px solid rgba(59,130,246,0.08); }
+  .s3-table td:first-child { font-family: 'Space Mono', monospace; color: var(--fi-accent); font-size: 16px; }
+  .s3-table td:nth-child(2) { color: var(--text-primary); font-weight: 500; }
+  .s3-table tr { opacity: 0; }
+
+  /* ─── Scene 4: 凭证录入 ─── */
+  #s4 { flex-direction: column; align-items: flex-start; padding: 70px 120px; }
+  .s4-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; opacity: 0; }
+  .s4-title span { color: var(--fi-accent); }
+  .s4-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s4-flow { display: flex; align-items: center; gap: 0; opacity: 0; margin-bottom: 50px; }
+  .s4-step {
+    display: flex; flex-direction: column; align-items: center;
+    width: 220px;
+  }
+  .s4-step-num {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: rgba(59,130,246,0.15);
+    border: 2px solid var(--fi-accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700;
+    color: var(--fi-accent); margin-bottom: 14px;
+  }
+  .s4-step-label { font-size: 16px; color: var(--text-primary); font-weight: 500; text-align: center; }
+  .s4-arrow { color: var(--fi-accent); font-size: 28px; margin: 0 8px; padding-bottom: 36px; opacity: 0.5; }
+  .s4-rule-box {
+    width: 1600px;
+    padding: 28px 40px;
+    background: rgba(59,130,246,0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    opacity: 0;
+  }
+  .s4-rule-title { font-size: 18px; font-weight: 600; color: var(--fi-accent); margin-bottom: 14px; }
+  .s4-rules { display: flex; gap: 60px; }
+  .s4-rule { font-size: 18px; color: var(--text-muted); display: flex; align-items: center; gap: 10px; }
+  .s4-rule span { color: var(--fi-accent); font-family: 'Space Mono', monospace; font-size: 22px; }
+
+  /* ─── Scene 5: CO Overview ─── */
+  #s5 { flex-direction: column; align-items: flex-start; padding: 80px 120px; }
+  .s5-heading { font-size: 72px; font-weight: 700; color: var(--text-primary); line-height: 1.1; margin-bottom: 16px; opacity: 0; }
+  .s5-heading span { color: var(--co-accent); }
+  .s5-desc { font-size: 24px; color: var(--text-muted); margin-bottom: 60px; max-width: 900px; line-height: 1.6; opacity: 0; }
+  .s5-modules { display: flex; gap: 24px; opacity: 0; }
+  .s5-mod {
+    flex: 1;
+    padding: 28px 30px;
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 14px;
+    background: rgba(245,158,11,0.04);
+    position: relative; overflow: hidden;
+  }
+  .s5-mod::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--co-accent), transparent);
+  }
+  .s5-mod-code { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 2px; color: var(--co-accent); margin-bottom: 10px; }
+  .s5-mod-title { font-size: 20px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+  .s5-mod-desc { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+
+  /* ─── Scene 6: 成本中心 ─── */
+  #s6 { flex-direction: column; align-items: flex-start; padding: 70px 120px; }
+  .s6-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; opacity: 0; }
+  .s6-title span { color: var(--co-accent); }
+  .s6-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s6-chart { display: flex; gap: 40px; align-items: flex-end; margin-bottom: 40px; opacity: 0; }
+  .s6-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .s6-bar {
+    width: 120px;
+    border-radius: 8px 8px 0 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .s6-bar-inner {
+    width: 100%;
+    border-radius: 8px 8px 0 0;
+    transition: height 0s;
+  }
+  .s6-bar-label { font-size: 16px; color: var(--text-muted); text-align: center; }
+  .s6-bar-value { font-family: 'Space Mono', monospace; font-size: 20px; color: var(--co-accent); font-weight: 700; }
+  .s6-infobox {
+    display: flex; gap: 24px; opacity: 0;
+  }
+  .s6-info {
+    padding: 20px 30px;
+    background: rgba(245,158,11,0.06);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 12px;
+    flex: 1;
+  }
+  .s6-info-label { font-size: 13px; letter-spacing: 2px; color: var(--co-accent); font-family: 'Space Mono', monospace; margin-bottom: 8px; }
+  .s6-info-value { font-size: 36px; font-weight: 700; color: var(--text-primary); }
+
+  /* ─── Scene 7: 内部订单 ─── */
+  #s7 { flex-direction: column; align-items: flex-start; padding: 70px 120px; }
+  .s7-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; opacity: 0; }
+  .s7-title span { color: var(--co-accent); }
+  .s7-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s7-list { display: flex; flex-direction: column; gap: 20px; width: 1600px; opacity: 0; }
+  .s7-item {
+    display: flex; align-items: center; gap: 28px;
+    padding: 24px 36px;
+    background: rgba(245,158,11,0.04);
+    border: 1px solid rgba(245,158,11,0.15);
+    border-radius: 12px;
+  }
+  .s7-item-num {
+    font-family: 'Space Mono', monospace; font-size: 24px; font-weight: 700;
+    color: var(--co-accent); min-width: 48px;
+  }
+  .s7-item-title { font-size: 22px; font-weight: 600; color: var(--text-primary); min-width: 320px; }
+  .s7-item-desc { font-size: 17px; color: var(--text-muted); line-height: 1.5; }
+  .s7-badge {
+    margin-left: auto;
+    font-size: 13px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+  }
+  .s7-badge.settle { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid var(--green); }
+  .s7-badge.active { background: rgba(245,158,11,0.15); color: var(--co-accent); border: 1px solid var(--co-accent); }
+
+  /* ─── Scene 8: Summary ─── */
+  #s8 { flex-direction: column; text-align: center; }
+  .s8-eyebrow { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 28px; opacity: 0; }
+  .s8-title { font-size: 100px; font-weight: 700; color: var(--text-primary); line-height: 1; margin-bottom: 12px; opacity: 0; }
+  .s8-title .fi { color: var(--fi-accent); }
+  .s8-title .plus { color: var(--text-muted); margin: 0 16px; }
+  .s8-title .co { color: var(--co-accent); }
+  .s8-subtitle { font-size: 26px; color: var(--text-muted); margin-bottom: 60px; opacity: 0; }
+  .s8-grid { display: flex; gap: 28px; justify-content: center; opacity: 0; }
+  .s8-cell {
+    padding: 28px 36px; border-radius: 16px; min-width: 260px;
+  }
+  .s8-cell.fi { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); }
+  .s8-cell.co { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); }
+  .s8-cell-num { font-family: 'Space Mono', monospace; font-size: 52px; font-weight: 700; }
+  .s8-cell.fi .s8-cell-num { color: var(--fi-accent); }
+  .s8-cell.co .s8-cell-num { color: var(--co-accent); }
+  .s8-cell-label { font-size: 16px; color: var(--text-muted); margin-top: 6px; }
+  .s8-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(59,130,246,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<div data-composition-id="fico-root" data-start="0" data-width="1920" data-height="1080">
+
+  <!-- Scene 1: Title (0–9s) -->
+  <div id="s1" class="scene clip" data-scene-id="s1-title" data-start="0" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="orb" style="width:700px;height:700px;background:radial-gradient(circle,rgba(59,130,246,0.12),transparent 70%);top:-200px;left:-200px;"></div>
+    <div class="orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(245,158,11,0.08),transparent 70%);bottom:-100px;right:0;"></div>
+    <div class="s1-ghost">FICO</div>
+    <div class="s1-badge">SAP MODULE INTRO</div>
+    <div class="s1-title">
+      SAP <span class="fi">FI</span><span class="co">CO</span> 入门
+    </div>
+    <div class="s1-subtitle">财务会计 Financial Accounting &amp; 管理会计 Controlling</div>
+    <div class="s1-pills">
+      <div class="s1-pill fi">FI — 对外报告</div>
+      <div class="s1-pill co">CO — 内部管控</div>
+    </div>
+  </div>
+
+  <!-- Scene 2: FI Overview (9–18s) -->
+  <div id="s2" class="scene clip" data-scene-id="s2-fi" data-start="9" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="orb" style="width:800px;height:500px;background:radial-gradient(ellipse,rgba(59,130,246,0.08),transparent 70%);top:-150px;right:-200px;"></div>
+    <div class="section-tag fi">MODULE 01 — FI</div>
+    <div class="s2-heading"><span>FI</span> 财务会计</div>
+    <div class="s2-desc">面向外部利益相关方的法定会计记录体系，保障财务数据合规、可审计，覆盖总账、应收、应付、资产管理四大子模块。</div>
+    <div class="s2-cards">
+      <div class="s2-card">
+        <div class="s2-card-icon">📒</div>
+        <div class="s2-card-title">FI-GL 总账</div>
+        <div class="s2-card-body">所有业务交易的核心记录层，支撑资产负债表与损益表的实时生成。</div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-icon">💳</div>
+        <div class="s2-card-title">FI-AR 应收账款</div>
+        <div class="s2-card-body">管理客户发票、收款、对账与坏账核销，驱动现金流预测。</div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-icon">🏦</div>
+        <div class="s2-card-title">FI-AP 应付账款</div>
+        <div class="s2-card-body">供应商发票验证、付款计划与自动付款运行，防止重复付款。</div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-icon">🏗️</div>
+        <div class="s2-card-title">FI-AA 资产管理</div>
+        <div class="s2-card-body">固定资产全生命周期管理：采购、折旧、转移与报废。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 3: 科目表 (18–27s) -->
+  <div id="s3" class="scene clip" data-scene-id="s3-coa" data-start="18" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag fi" style="align-self:flex-start;">FI — 科目表</div>
+    <div class="s3-title"><span>科目表</span> Chart of Accounts</div>
+    <div class="s3-sub">科目表是 SAP FI 的基础配置，定义企业所有会计科目的编码规则</div>
+    <table class="s3-table">
+      <thead>
+        <tr>
+          <th>科目号</th>
+          <th>科目名称</th>
+          <th>类型</th>
+          <th>报表位置</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="s3-row"><td>100000</td><td>银行存款</td><td>资产</td><td>资产负债表</td><td>存放在银行的活期存款账户</td></tr>
+        <tr class="s3-row"><td>140000</td><td>应收账款</td><td>资产</td><td>资产负债表</td><td>尚未收回的客户货款</td></tr>
+        <tr class="s3-row"><td>200000</td><td>应付账款</td><td>负债</td><td>资产负债表</td><td>尚未支付的供应商款项</td></tr>
+        <tr class="s3-row"><td>400000</td><td>主营业务收入</td><td>收入</td><td>利润表</td><td>销售产品或提供服务的收入</td></tr>
+        <tr class="s3-row"><td>500000</td><td>主营业务成本</td><td>费用</td><td>利润表</td><td>与收入直接对应的产品成本</td></tr>
+        <tr class="s3-row"><td>600000</td><td>管理费用</td><td>费用</td><td>利润表</td><td>行政管理部门产生的期间费用</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Scene 4: 凭证录入 (27–36s) -->
+  <div id="s4" class="scene clip" data-scene-id="s4-doc" data-start="27" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag fi">FI — 凭证录入</div>
+    <div class="s4-title">会计<span>凭证</span>流程</div>
+    <div class="s4-sub">SAP 中每笔业务产生一张凭证，借贷必须平衡</div>
+    <div class="s4-flow">
+      <div class="s4-step">
+        <div class="s4-step-num">01</div>
+        <div class="s4-step-label">业务触发<br>（销售/采购）</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">02</div>
+        <div class="s4-step-label">自动生成<br>FI 凭证</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">03</div>
+        <div class="s4-step-label">过账到<br>总账科目</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">04</div>
+        <div class="s4-step-label">更新往来<br>子账簿</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">05</div>
+        <div class="s4-step-label">影响财务<br>报表</div>
+      </div>
+    </div>
+    <div class="s4-rule-box">
+      <div class="s4-rule-title">核心规则</div>
+      <div class="s4-rules">
+        <div class="s4-rule"><span>①</span> 借贷金额必须相等（Balance = 0）</div>
+        <div class="s4-rule"><span>②</span> 每行至少一个科目分配</div>
+        <div class="s4-rule"><span>③</span> 过账后不可直接修改，只能冲销</div>
+        <div class="s4-rule"><span>④</span> 凭证号唯一，全年流水编号</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 5: CO Overview (36–45s) -->
+  <div id="s5" class="scene clip" data-scene-id="s5-co" data-start="36" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="orb" style="width:700px;height:500px;background:radial-gradient(ellipse,rgba(245,158,11,0.08),transparent 70%);top:-100px;right:-100px;"></div>
+    <div class="section-tag co">MODULE 02 — CO</div>
+    <div class="s5-heading"><span>CO</span> 管理会计</div>
+    <div class="s5-desc">面向企业内部管理决策的成本核算体系，提供盈利分析、成本归集与内部绩效衡量，支撑预算控制与经营决策。</div>
+    <div class="s5-modules">
+      <div class="s5-mod">
+        <div class="s5-mod-code">CO-OM-CCA</div>
+        <div class="s5-mod-title">成本中心会计</div>
+        <div class="s5-mod-desc">按部门/职能归集间接成本，通过分摊/评估传递到最终对象。</div>
+      </div>
+      <div class="s5-mod">
+        <div class="s5-mod-code">CO-OM-OPA</div>
+        <div class="s5-mod-title">内部订单</div>
+        <div class="s5-mod-desc">临时项目或特定活动的成本收集器，结算后转入成本中心或资产。</div>
+      </div>
+      <div class="s5-mod">
+        <div class="s5-mod-code">CO-PC</div>
+        <div class="s5-mod-title">产品成本核算</div>
+        <div class="s5-mod-desc">计算标准成本、生产订单差异分析，支撑产品定价与利润核算。</div>
+      </div>
+      <div class="s5-mod">
+        <div class="s5-mod-code">CO-PA</div>
+        <div class="s5-mod-title">盈利分析</div>
+        <div class="s5-mod-desc">多维度（产品/客户/区域）分析毛利贡献，支撑战略决策。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 6: 成本中心 (45–54s) -->
+  <div id="s6" class="scene clip" data-scene-id="s6-cca" data-start="45" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag co">CO — 成本中心</div>
+    <div class="s6-title">成本中心<span>费用分布</span></div>
+    <div class="s6-sub">各部门成本中心当期实际费用（单位：万元）</div>
+    <div class="s6-chart">
+      <div class="s6-bar-wrap">
+        <div class="s6-bar-value" id="v1">¥ 0</div>
+        <div class="s6-bar" style="height:240px;">
+          <div class="s6-bar-inner" id="b1" style="height:0;background:linear-gradient(180deg,#f59e0b,#d97706);"></div>
+        </div>
+        <div class="s6-bar-label">销售部</div>
+      </div>
+      <div class="s6-bar-wrap">
+        <div class="s6-bar-value" id="v2">¥ 0</div>
+        <div class="s6-bar" style="height:240px;">
+          <div class="s6-bar-inner" id="b2" style="height:0;background:linear-gradient(180deg,#f59e0b,#d97706);"></div>
+        </div>
+        <div class="s6-bar-label">研发部</div>
+      </div>
+      <div class="s6-bar-wrap">
+        <div class="s6-bar-value" id="v3">¥ 0</div>
+        <div class="s6-bar" style="height:240px;">
+          <div class="s6-bar-inner" id="b3" style="height:0;background:linear-gradient(180deg,#f59e0b,#d97706);"></div>
+        </div>
+        <div class="s6-bar-label">生产部</div>
+      </div>
+      <div class="s6-bar-wrap">
+        <div class="s6-bar-value" id="v4">¥ 0</div>
+        <div class="s6-bar" style="height:240px;">
+          <div class="s6-bar-inner" id="b4" style="height:0;background:linear-gradient(180deg,#f59e0b,#d97706);"></div>
+        </div>
+        <div class="s6-bar-label">行政部</div>
+      </div>
+      <div class="s6-bar-wrap">
+        <div class="s6-bar-value" id="v5">¥ 0</div>
+        <div class="s6-bar" style="height:240px;">
+          <div class="s6-bar-inner" id="b5" style="height:0;background:linear-gradient(180deg,#f59e0b,#d97706);"></div>
+        </div>
+        <div class="s6-bar-label">财务部</div>
+      </div>
+    </div>
+    <div class="s6-infobox">
+      <div class="s6-info">
+        <div class="s6-info-label">TOTAL COST</div>
+        <div class="s6-info-value">¥ 3,240 万</div>
+      </div>
+      <div class="s6-info">
+        <div class="s6-info-label">YTD VARIANCE</div>
+        <div class="s6-info-value" style="color:#22c55e">-4.2%</div>
+      </div>
+      <div class="s6-info">
+        <div class="s6-info-label">COST CENTERS</div>
+        <div class="s6-info-value">18</div>
+      </div>
+      <div class="s6-info">
+        <div class="s6-info-label">PERIOD</div>
+        <div class="s6-info-value">FY2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 7: 内部订单 (54–63s) -->
+  <div id="s7" class="scene clip" data-scene-id="s7-order" data-start="54" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag co">CO — 内部订单</div>
+    <div class="s7-title">内部<span>订单</span>类型</div>
+    <div class="s7-sub">用于收集和监控特定项目或活动成本的临时科目对象</div>
+    <div class="s7-list" id="s7-list">
+      <div class="s7-item s7-row">
+        <div class="s7-item-num">01</div>
+        <div class="s7-item-title">资本化投资订单</div>
+        <div class="s7-item-desc">对应资本性支出，最终结算至固定资产或在建工程 (AUC)</div>
+        <div class="s7-badge settle">SETTLE → AUC</div>
+      </div>
+      <div class="s7-item s7-row">
+        <div class="s7-item-num">02</div>
+        <div class="s7-item-title">费用性项目订单</div>
+        <div class="s7-item-desc">营销推广、活动策划等一次性费用收集，结算至成本中心或 CO-PA</div>
+        <div class="s7-badge settle">SETTLE → CCA</div>
+      </div>
+      <div class="s7-item s7-row">
+        <div class="s7-item-num">03</div>
+        <div class="s7-item-title">持续监控订单</div>
+        <div class="s7-item-desc">车辆、设备等持续运营成本追踪，长期开放，定期结算</div>
+        <div class="s7-badge active">ACTIVE</div>
+      </div>
+      <div class="s7-item s7-row">
+        <div class="s7-item-num">04</div>
+        <div class="s7-item-title">统计订单</div>
+        <div class="s7-item-desc">仅用于信息采集，不影响账务，平行过账到真实科目对象</div>
+        <div class="s7-badge" style="background:rgba(148,163,184,0.1);color:#94a3b8;border:1px solid #94a3b8;">STATISTICAL</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 8: Summary (63–72s) -->
+  <div id="s8" class="scene clip" data-scene-id="s8-summary" data-start="63" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="s8-glow" id="s8-glow"></div>
+    <div class="s8-eyebrow">COURSE RECAP</div>
+    <div class="s8-title">
+      <span class="fi">FI</span><span class="plus">+</span><span class="co">CO</span>
+    </div>
+    <div class="s8-subtitle">财务合规 × 成本管控 — 企业财务数字化的双引擎</div>
+    <div class="s8-grid">
+      <div class="s8-cell fi">
+        <div class="s8-cell-num">4</div>
+        <div class="s8-cell-label">FI 子模块</div>
+      </div>
+      <div class="s8-cell co">
+        <div class="s8-cell-num">4</div>
+        <div class="s8-cell-label">CO 子模块</div>
+      </div>
+      <div class="s8-cell fi">
+        <div class="s8-cell-num">∞</div>
+        <div class="s8-cell-label">凭证全自动集成</div>
+      </div>
+      <div class="s8-cell co">
+        <div class="s8-cell-num">360°</div>
+        <div class="s8-cell-label">多维成本可见性</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /composition -->
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  const fps = 30;
+  const t = s => s; // scene start times in seconds
+
+  // ─── SCENE 1: Title (0–9s) ───
+  const s1 = 0;
+  tl.set('#s1', { opacity: 1 }, s1);
+  tl.fromTo('.s1-ghost', { x: 60, yPercent: -50, opacity: 0 },
+    { x: 0, yPercent: -50, opacity: 1, duration: 1.8, ease: 'power2.out' }, s1);
+  tl.to('.s1-ghost', { x: -24, yPercent: -50, duration: 6.5, ease: 'sine.inOut', overwrite: 'auto' }, s1 + 2.0);
+  tl.fromTo('.s1-badge', { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s1 + 0.4);
+  tl.fromTo('.s1-title', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9 }, s1 + 0.8);
+  tl.fromTo('.s1-subtitle', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s1 + 1.3);
+  tl.fromTo('.s1-pills', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s1 + 1.7);
+  tl.to('#s1', { opacity: 0, duration: 0.6 }, s1 + 8.3);
+
+  // ─── SCENE 2: FI Overview (9–18s) ───
+  const s2 = 9;
+  tl.set('#s2', { opacity: 1 }, s2);
+  tl.fromTo('#s2 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s2 + 0.2);
+  tl.fromTo('.s2-heading', { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7 }, s2 + 0.5);
+  tl.fromTo('.s2-desc', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s2 + 0.9);
+  tl.fromTo('.s2-cards', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s2 + 1.3);
+  tl.fromTo('.s2-card', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.12 }, s2 + 1.4);
+  tl.to('#s2', { opacity: 0, duration: 0.6 }, s2 + 8.3);
+
+  // ─── SCENE 3: 科目表 (18–27s) ───
+  const s3 = 18;
+  tl.set('#s3', { opacity: 1 }, s3);
+  tl.fromTo('#s3 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s3 + 0.2);
+  tl.fromTo('.s3-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s3 + 0.5);
+  tl.fromTo('.s3-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s3 + 0.9);
+  tl.fromTo('.s3-table', { opacity: 0 }, { opacity: 1, duration: 0.5 }, s3 + 1.2);
+  tl.fromTo('.s3-row', { x: -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s3 + 1.4);
+  tl.to('#s3', { opacity: 0, duration: 0.6 }, s3 + 8.3);
+
+  // ─── SCENE 4: 凭证录入 (27–36s) ───
+  const s4 = 27;
+  tl.set('#s4', { opacity: 1 }, s4);
+  tl.fromTo('#s4 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s4 + 0.2);
+  tl.fromTo('.s4-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s4 + 0.5);
+  tl.fromTo('.s4-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s4 + 0.9);
+  tl.fromTo('.s4-flow', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s4 + 1.2);
+  tl.fromTo('.s4-step', { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, stagger: 0.1 }, s4 + 1.4);
+  tl.fromTo('.s4-rule-box', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s4 + 2.2);
+  tl.to('#s4', { opacity: 0, duration: 0.6 }, s4 + 8.3);
+
+  // ─── SCENE 5: CO Overview (36–45s) ───
+  const s5 = 36;
+  tl.set('#s5', { opacity: 1 }, s5);
+  tl.fromTo('#s5 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s5 + 0.2);
+  tl.fromTo('.s5-heading', { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7 }, s5 + 0.5);
+  tl.fromTo('.s5-desc', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s5 + 0.9);
+  tl.fromTo('.s5-modules', { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s5 + 1.3);
+  tl.fromTo('.s5-mod', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.12 }, s5 + 1.5);
+  tl.to('#s5', { opacity: 0, duration: 0.6 }, s5 + 8.3);
+
+  // ─── SCENE 6: 成本中心 (45–54s) ───
+  const s6 = 45;
+  const barData = [
+    { id: 'b1', vid: 'v1', pct: 75, val: '820' },
+    { id: 'b2', vid: 'v2', pct: 90, val: '980' },
+    { id: 'b3', vid: 'v3', pct: 100, val: '1080' },
+    { id: 'b4', vid: 'v4', pct: 30, val: '340' },
+    { id: 'b5', vid: 'v5', pct: 18, val: '200' },
+  ];
+  tl.set('#s6', { opacity: 1 }, s6);
+  tl.fromTo('#s6 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s6 + 0.2);
+  tl.fromTo('.s6-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s6 + 0.4);
+  tl.fromTo('.s6-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s6 + 0.8);
+  tl.fromTo('.s6-chart', { opacity: 0 }, { opacity: 1, duration: 0.4 }, s6 + 1.1);
+  barData.forEach((b, i) => {
+    const maxH = 240;
+    const targetH = Math.round(maxH * b.pct / 100);
+    tl.fromTo('#' + b.id, { height: 0 }, { height: targetH, duration: 0.8, ease: 'power2.out' }, s6 + 1.3 + i * 0.12);
+    const obj = { val: 0 };
+    tl.to(obj, {
+      val: parseInt(b.val),
+      duration: 0.8,
+      ease: 'power2.out',
+      onUpdate: function() {
+        document.getElementById(b.vid).textContent = '¥ ' + Math.round(obj.val);
+      }
+    }, s6 + 1.3 + i * 0.12);
+  });
+  tl.fromTo('.s6-infobox', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s6 + 2.5);
+  tl.to('#s6', { opacity: 0, duration: 0.6 }, s6 + 8.3);
+
+  // ─── SCENE 7: 内部订单 (54–63s) ───
+  const s7 = 54;
+  tl.set('#s7', { opacity: 1 }, s7);
+  tl.fromTo('#s7 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s7 + 0.2);
+  tl.fromTo('.s7-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s7 + 0.5);
+  tl.fromTo('.s7-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s7 + 0.9);
+  tl.fromTo('.s7-list', { opacity: 0 }, { opacity: 1, duration: 0.4, overwrite: 'auto' }, s7 + 1.3);
+  tl.fromTo('.s7-row', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.14 }, s7 + 1.5);
+  tl.to('#s7', { opacity: 0, duration: 0.6 }, s7 + 8.3);
+
+  // ─── SCENE 8: Summary (63–72s) ───
+  const s8 = 63;
+  tl.set('#s8', { opacity: 1 }, s8);
+  tl.fromTo('#s8-glow', { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.8, ease: 'sine.inOut' }, s8 + 0.1);
+  tl.to('#s8-glow', { scale: 1.12, duration: 3.5, yoyo: true, repeat: 2, ease: 'sine.inOut', overwrite: 'auto' }, s8 + 2.0);
+  tl.fromTo('.s8-eyebrow', { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s8 + 0.5);
+  tl.fromTo('.s8-title', { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.0, ease: 'back.out(1.2)' }, s8 + 0.9);
+  tl.fromTo('.s8-subtitle', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s8 + 1.6);
+  tl.fromTo('.s8-grid', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s8 + 2.0);
+  tl.fromTo('.s8-cell', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s8 + 2.2);
+  window.__timelines = window.__timelines || {};
+  window.__timelines['fico-root'] = tl;
+});
+</script>
+</body>
+</html>
